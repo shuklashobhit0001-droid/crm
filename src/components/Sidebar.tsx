@@ -1,6 +1,11 @@
 import './Sidebar.css'
 
-const Sidebar = () => {
+interface SidebarProps {
+  currentPage: string
+  setCurrentPage: (page: string) => void
+}
+
+const Sidebar = ({ currentPage, setCurrentPage }: SidebarProps) => {
   return (
     <div className="sidebar">
       <div className="sidebar-header">
@@ -8,7 +13,10 @@ const Sidebar = () => {
       </div>
 
       <nav className="sidebar-nav">
-        <div className="nav-item active">
+        <div 
+          className={`nav-item ${currentPage === 'analytics' ? 'active' : ''}`}
+          onClick={() => setCurrentPage('analytics')}
+        >
           <svg className="nav-icon" viewBox="0 0 24 24">
             <line x1="12" y1="20" x2="12" y2="10" />
             <line x1="18" y1="20" x2="18" y2="4" />
@@ -16,7 +24,10 @@ const Sidebar = () => {
           </svg>
           <span>Analytics</span>
         </div>
-        <div className="nav-item">
+        <div 
+          className={`nav-item ${currentPage === 'pipeline' ? 'active' : ''}`}
+          onClick={() => setCurrentPage('pipeline')}
+        >
           <svg className="nav-icon" viewBox="0 0 24 24">
             <line x1="12" y1="2" x2="12" y2="6" />
             <line x1="12" y1="18" x2="12" y2="22" />

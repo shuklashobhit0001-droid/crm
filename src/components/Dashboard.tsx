@@ -1,12 +1,19 @@
 import Sidebar from './Sidebar'
 import DashboardContent from './DashboardContent'
+import PipelineContent from './PipelineContent'
 import './Dashboard.css'
 
-const Dashboard = () => {
+interface DashboardProps {
+  currentPage: string
+  setCurrentPage: (page: string) => void
+}
+
+const Dashboard = ({ currentPage, setCurrentPage }: DashboardProps) => {
   return (
     <div className="dashboard-container">
-      <Sidebar />
-      <DashboardContent />
+      <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} />
+      {currentPage === 'analytics' && <DashboardContent />}
+      {currentPage === 'pipeline' && <PipelineContent />}
     </div>
   )
 }
