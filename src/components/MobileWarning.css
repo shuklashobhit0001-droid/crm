@@ -13,7 +13,7 @@
 }
 
 .mobile-warning-content h1 {
-  font-family: 'GT Walsheim', 'Nunito Sans', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
   font-size: 24px;
   font-weight: 700;
   color: #2d3748;
@@ -21,7 +21,7 @@
 }
 
 .mobile-warning-content p {
-  font-family: 'Nunito Sans', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
   font-size: 16px;
   color: #4a5568;
   margin-bottom: 8px;
