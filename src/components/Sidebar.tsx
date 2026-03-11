@@ -3,6 +3,7 @@ import './Sidebar.css'
 interface SidebarProps {
   currentPage: string
   setCurrentPage: (page: string) => void
+  currentUser?: any
 }
 
 const Sidebar = ({ currentPage, setCurrentPage }: SidebarProps) => {
@@ -13,7 +14,7 @@ const Sidebar = ({ currentPage, setCurrentPage }: SidebarProps) => {
       </div>
 
       <nav className="sidebar-nav">
-        <div 
+        <div
           className={`nav-item ${currentPage === 'analytics' ? 'active' : ''}`}
           onClick={() => setCurrentPage('analytics')}
         >
@@ -24,7 +25,7 @@ const Sidebar = ({ currentPage, setCurrentPage }: SidebarProps) => {
           </svg>
           <span>Analytics</span>
         </div>
-        <div 
+        <div
           className={`nav-item ${currentPage === 'pipeline' ? 'active' : ''}`}
           onClick={() => setCurrentPage('pipeline')}
         >
@@ -40,7 +41,7 @@ const Sidebar = ({ currentPage, setCurrentPage }: SidebarProps) => {
           </svg>
           <span>Pipeline</span>
         </div>
-        <div 
+        <div
           className={`nav-item ${currentPage === 'leads' ? 'active' : ''}`}
           onClick={() => setCurrentPage('leads')}
         >

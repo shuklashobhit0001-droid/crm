@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
+import StageRemarkModal from './StageRemarkModal'
 import './PipelineContent.css'
 
 interface Lead {
@@ -7,9 +8,12 @@ interface Lead {
   email: string
   phone: string
   source: string
+  sales_agent_id: string | null
   assignedToSales: string
   assignedTherapist?: string
+  created_by: string | null
   date: string
+  pipeline_stage?: string
 }
 
 interface Stage {
@@ -18,156 +22,237 @@ interface Stage {
   leads: Lead[]
 }
 
-const PipelineContent = () => {
-  const currentUser = 'Pooja Jain' // This would come from auth context in real app
-  const salesUsers = ['Pooja Jain', 'Rahul Kumar', 'Priya Singh', 'Amit Patel']
-  const therapists = ['Dr. Ishika Mahajan', 'Dr. Anjali Pillai', 'Dr. Vikram Reddy', 'Dr. Sneha Sharma']
+interface PipelineContentProps {
+  currentUser?: any
+  setCurrentPage?: (page: string) => void
+}
 
-  const [stages, setStages] = useState<Stage[]>([
-    {
-      id: 'lead-inquire',
-      title: 'Lead/Inquire',
-      leads: [
-        { id: '1', name: 'Rahul Sharma', email: 'rahul@example.com', phone: '+91 98765 43210', source: 'WhatsApp', assignedToSales: 'Pooja Jain', date: '2026-03-09' },
-        { id: '2', name: 'Priya Patel', email: 'priya@example.com', phone: '+91 98765 43211', source: 'Instagram', assignedToSales: 'Rahul Kumar', date: '2026-03-08' },
-      ]
-    },
-    {
-      id: 'contacted',
-      title: 'Contacted',
-      leads: [
-        { id: '3', name: 'Amit Kumar', email: 'amit@example.com', phone: '+91 98765 43212', source: 'Website', assignedToSales: 'Pooja Jain', date: '2026-03-07' },
-      ]
-    },
-    {
-      id: 'followup-1',
-      title: 'Follow-up 1',
-      leads: [
-        { id: '4', name: 'Sneha Reddy', email: 'sneha@example.com', phone: '+91 98765 43213', source: 'Direct', assignedToSales: 'Priya Singh', date: '2026-03-06' },
-      ]
-    },
-    {
-      id: 'followup-2',
-      title: 'Follow-up 2',
-      leads: []
-    },
-    {
-      id: 'followup-3',
-      title: 'Follow-up 3',
-      leads: []
-    },
-    {
-      id: 'pretherapy-call',
-      title: 'Pre-therapy Call',
-      leads: [
-        { id: '5', name: 'Vikram Singh', email: 'vikram@example.com', phone: '+91 98765 43214', source: 'Chatbot', assignedToSales: 'Amit Patel', date: '2026-03-05' },
-      ]
-    },
-    {
-      id: 'booked-first-session',
-      title: 'Booked First Session',
-      leads: [
-        { id: '6', name: 'Ananya Desai', email: 'ananya@example.com', phone: '+91 98765 43215', source: 'Website', assignedToSales: 'Pooja Jain', assignedTherapist: 'Dr. Ishika Mahajan', date: '2026-03-03' },
-      ]
-    },
-    {
-      id: 'dropouts',
-      title: 'Drop Outs',
-      leads: []
-    },
-    {
-      id: 'leaks',
-      title: 'Leaks',
-      leads: []
-    },
-  ])
+// Defines the fixed forward-only order
+const STAGE_ORDER = [
+  'lead-inquire',
+  'contacted',
+  'followup-1',
+  'followup-2',
+  'followup-3',
+  'pretherapy-call',
+  'booked-first-session',
+  'dropouts',
+  'leaks',
+]
+
+const STAGE_LABELS: Record<string, string> = {
+  'lead-inquire': 'Lead / Inquire',
+  'contacted': 'Contacted',
+  'followup-1': 'Follow-up 1',
+  'followup-2': 'Follow-up 2',
+  'followup-3': 'Follow-up 3',
+  'pretherapy-call': 'Pre-therapy Call',
+  'booked-first-session': 'Booked First Session',
+  'dropouts': 'Drop Outs',
+  'leaks': 'Leaks',
+}
+
+const defaultStages: Stage[] = STAGE_ORDER.map(id => ({
+  id,
+  title: STAGE_LABELS[id],
+  leads: [],
+}))
+
+const PipelineContent = ({ currentUser, setCurrentPage }: PipelineContentProps) => {
+  const [leadManagers, setLeadManagers] = useState<{ id: number; name: string }[]>([])
+  const [stages, setStages] = useState<Stage[]>(defaultStages)
+
+  // Pending drop — held until remark is confirmed
+  const [pendingDrop, setPendingDrop] = useState<{
+    lead: Lead
+    fromStageId: string
+    toStageId: string
+  } | null>(null)
 
   const [draggedLead, setDraggedLead] = useState<{ lead: Lead; fromStageId: string } | null>(null)
   const [editingSalesAssignment, setEditingSalesAssignment] = useState<string | null>(null)
+  const kanbanRef = useRef<HTMLDivElement>(null)
+  const scrollAnimRef = useRef<number | null>(null)
+
+  const stopAutoScroll = useCallback(() => {
+    if (scrollAnimRef.current !== null) {
+      cancelAnimationFrame(scrollAnimRef.current)
+      scrollAnimRef.current = null
+    }
+  }, [])
+
+  const startAutoScroll = useCallback((direction: 'left' | 'right') => {
+    stopAutoScroll()
+    const scroll = () => {
+      if (kanbanRef.current) {
+        kanbanRef.current.scrollLeft += direction === 'right' ? 8 : -8
+      }
+      scrollAnimRef.current = requestAnimationFrame(scroll)
+    }
+    scrollAnimRef.current = requestAnimationFrame(scroll)
+  }, [stopAutoScroll])
+
+  // Fetch lead managers for dropdown
+  useEffect(() => {
+    fetch('/api/lead-managers')
+      .then(r => r.json())
+      .then(data => setLeadManagers(data))
+      .catch(err => console.error('Failed to fetch lead managers:', err))
+  }, [])
+
+  // Fetch leads from DB
+  useEffect(() => {
+    const fetchPipelineLeads = async () => {
+      try {
+        const response = await fetch('/api/leads')
+        if (response.ok) {
+          const data = await response.json()
+          const mappedLeads: Lead[] = data.map((d: any) => ({
+            id: String(d.id),
+            name: d.name,
+            email: d.email || '',
+            phone: d.phone,
+            source: d.source,
+            sales_agent_id: d.sales_agent_id != null ? String(d.sales_agent_id) : null,
+            assignedToSales: d.sales_agent_name || (d.sales_agent_id != null ? String(d.sales_agent_id) : 'Unassigned'),
+            assignedTherapist: d.therapist_name || d.therapist_id || 'Unassigned',
+            created_by: d.created_by != null ? String(d.created_by) : null,
+            date: d.created_at,
+            pipeline_stage: d.pipeline_stage,
+          }))
+
+          const newStages = defaultStages.map(stage => ({
+            ...stage,
+            leads: mappedLeads.filter(lead => lead.pipeline_stage === stage.id),
+          }))
+          setStages(newStages)
+        }
+      } catch (error) {
+        console.error('Failed to fetch pipeline leads', error)
+      }
+    }
+    fetchPipelineLeads()
+  }, [])
+
+  const formatDate = (dateString: string): string => {
+    return new Date(dateString).toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    })
+  }
 
   const calculateAging = (dateString: string): string => {
     const leadDate = new Date(dateString)
     const today = new Date()
     const diffTime = Math.abs(today.getTime() - leadDate.getTime())
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-    
     if (diffDays === 0) return 'Today'
     if (diffDays === 1) return '1 day'
     return `${diffDays} days`
   }
 
-  const canDragLead = (lead: Lead, stageId: string): boolean => {
-    // In Lead/Inquire stage, only assigned sales can drag
-    if (stageId === 'lead-inquire') {
-      return lead.assignedToSales === currentUser
-    }
-    // In other stages, assigned sales can drag
-    return lead.assignedToSales === currentUser
+  const canActOnLead = (lead: Lead): boolean => {
+    if (!currentUser) return false
+    const userId = String(currentUser.id)
+    if (lead.created_by && lead.created_by === userId) return true
+    if (lead.sales_agent_id && lead.sales_agent_id === userId) return true
+    if (!lead.sales_agent_id || lead.sales_agent_id === 'null') return true
+    return false
+  }
+
+  const isForwardMove = (fromId: string, toId: string): boolean => {
+    return STAGE_ORDER.indexOf(toId) > STAGE_ORDER.indexOf(fromId)
   }
 
   const handleDragStart = (lead: Lead, stageId: string) => {
-    if (canDragLead(lead, stageId)) {
+    if (canActOnLead(lead)) {
       setDraggedLead({ lead, fromStageId: stageId })
     }
   }
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault()
+    if (!kanbanRef.current) return
+    const board = kanbanRef.current.getBoundingClientRect()
+    const EDGE = 120 // px from edge to trigger scroll
+    if (e.clientX < board.left + EDGE) {
+      startAutoScroll('left')
+    } else if (e.clientX > board.right - EDGE) {
+      startAutoScroll('right')
+    } else {
+      stopAutoScroll()
+    }
   }
 
-  const handleDrop = (toStageId: string) => {
-    if (!draggedLead) return
-
-    const { lead, fromStageId } = draggedLead
-
-    if (fromStageId === toStageId) {
-      setDraggedLead(null)
-      return
-    }
-
-    setStages(prevStages => {
-      const newStages = prevStages.map(stage => {
-        if (stage.id === fromStageId) {
-          return {
-            ...stage,
-            leads: stage.leads.filter(l => l.id !== lead.id)
-          }
-        }
-        if (stage.id === toStageId) {
-          return {
-            ...stage,
-            leads: [...stage.leads, lead]
-          }
-        }
-        return stage
-      })
-      return newStages
-    })
-
+  const handleDragEnd = () => {
+    stopAutoScroll()
     setDraggedLead(null)
   }
 
-  const handleSalesAssignment = (leadId: string, stageId: string, newSalesUser: string) => {
-    setStages(prevStages => {
-      return prevStages.map(stage => {
-        if (stage.id === stageId) {
-          return {
-            ...stage,
-            leads: stage.leads.map(lead => 
-              lead.id === leadId ? { ...lead, assignedToSales: newSalesUser } : lead
-            )
-          }
-        }
+  const handleDrop = (toStageId: string) => {
+    stopAutoScroll()
+    if (!draggedLead) return
+    const { lead, fromStageId } = draggedLead
+    setDraggedLead(null)
+
+    if (fromStageId === toStageId) return
+
+    // One-way enforcement: ignore backward drops
+    if (!isForwardMove(fromStageId, toStageId)) return
+
+    // Open the remark modal; hold the move until confirmed
+    setPendingDrop({ lead, fromStageId, toStageId })
+  }
+
+  const handleRemarkConfirm = async (remark: string) => {
+    if (!pendingDrop) return
+    const { lead, fromStageId, toStageId } = pendingDrop
+
+    // Optimistic UI update
+    setStages(prev =>
+      prev.map(stage => {
+        if (stage.id === fromStageId) return { ...stage, leads: stage.leads.filter(l => l.id !== lead.id) }
+        if (stage.id === toStageId) return { ...stage, leads: [...stage.leads, { ...lead, pipeline_stage: toStageId }] }
         return stage
       })
-    })
+    )
+
+    // Persist to backend
+    try {
+      await fetch(`/api/leads/${lead.id}/stage`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pipeline_stage: toStageId, remark }),
+      })
+    } catch (err) {
+      console.error('Failed to save stage change:', err)
+    }
+
+    setPendingDrop(null)
+  }
+
+  const handleRemarkCancel = () => {
+    setPendingDrop(null)
+  }
+
+  const handleSalesAssignment = (leadId: string, stageId: string, newSalesUser: string) => {
+    setStages(prev =>
+      prev.map(stage => {
+        if (stage.id !== stageId) return stage
+        return {
+          ...stage,
+          leads: stage.leads.map(lead =>
+            lead.id === leadId ? { ...lead, assignedToSales: newSalesUser } : lead
+          ),
+        }
+      })
+    )
     setEditingSalesAssignment(null)
   }
 
-  const isPostPreTherapy = (stageId: string): boolean => {
-    const postPreTherapyStages = ['booked-first-session', 'dropouts', 'leaks']
-    return postPreTherapyStages.includes(stageId)
-  }
+  const isPostPreTherapy = (stageId: string): boolean =>
+    ['pretherapy-call', 'booked-first-session', 'dropouts', 'leaks'].includes(stageId)
 
   return (
     <div className="pipeline-content">
@@ -178,7 +263,7 @@ const PipelineContent = () => {
         </div>
       </header>
 
-      <div className="kanban-board">
+      <div className="kanban-board" ref={kanbanRef} onDragOver={handleDragOver} onDragLeave={stopAutoScroll}>
         {stages.map(stage => (
           <div
             key={stage.id}
@@ -193,33 +278,36 @@ const PipelineContent = () => {
 
             <div className="column-content">
               {stage.leads.length === 0 ? (
-                <div className="empty-state">
-                  <p>No leads</p>
-                </div>
+                <div className="empty-state"><p>No leads</p></div>
               ) : (
                 stage.leads.map(lead => {
-                  const canDrag = canDragLead(lead, stage.id)
-                  const aging = calculateAging(lead.date)
-                  
+                  const canAct = canActOnLead(lead)
+
                   return (
                     <div
                       key={lead.id}
-                      className={`lead-card ${!canDrag ? 'view-only' : ''}`}
-                      draggable={canDrag}
-                      onDragStart={() => handleDragStart(lead, stage.id)}
+                      className={`lead-card ${!canAct ? 'view-only' : ''}`}
+                      draggable={canAct}
+                      onDragStart={(e) => {
+                        e.stopPropagation()
+                        handleDragStart(lead, stage.id)
+                      }}
+                      onDragEnd={handleDragEnd}
+                      onClick={() => setCurrentPage && setCurrentPage(`lead-profile:${lead.id}`)}
+                      style={{ cursor: 'pointer' }}
                     >
                       <div className="lead-card-header">
                         <h4 className="lead-name">{lead.name}</h4>
                         <span className="lead-source">{lead.source}</span>
                       </div>
-                      
+
                       <div className="lead-card-body">
                         <div className="lead-contact-row">
                           <div className="lead-info">
                             <svg className="lead-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                               <path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                             </svg>
-                            <span className="lead-contact-text">{lead.email}</span>
+                            <span className="lead-contact-text">{lead.email || '—'}</span>
                           </div>
                           <div className="lead-info">
                             <svg className="lead-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -230,26 +318,29 @@ const PipelineContent = () => {
                         </div>
 
                         <div className="lead-assignment">
-                          <div className="assignment-label">Sales:</div>
+                          <div className="assignment-label">Lead Manager:</div>
                           {stage.id === 'lead-inquire' && editingSalesAssignment === lead.id ? (
                             <select
                               className="assignment-select"
                               value={lead.assignedToSales}
-                              onChange={(e) => handleSalesAssignment(lead.id, stage.id, e.target.value)}
+                              onChange={e => handleSalesAssignment(lead.id, stage.id, e.target.value)}
                               onBlur={() => setEditingSalesAssignment(null)}
                               autoFocus
                             >
-                              {salesUsers.map(user => (
-                                <option key={user} value={user}>{user}</option>
+                              {leadManagers.map(user => (
+                                <option key={user.id} value={user.name}>{user.name}</option>
                               ))}
                             </select>
                           ) : (
-                            <div 
+                            <div
                               className="assignment-value"
-                              onClick={() => stage.id === 'lead-inquire' && setEditingSalesAssignment(lead.id)}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                canAct && stage.id === 'lead-inquire' && setEditingSalesAssignment(lead.id)
+                              }}
                             >
                               {lead.assignedToSales}
-                              {stage.id === 'lead-inquire' && (
+                              {canAct && stage.id === 'lead-inquire' && (
                                 <svg className="edit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                   <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                                   <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
@@ -262,9 +353,7 @@ const PipelineContent = () => {
                         {isPostPreTherapy(stage.id) && lead.assignedTherapist && (
                           <div className="lead-assignment">
                             <div className="assignment-label">Therapist:</div>
-                            <div className="assignment-value therapist">
-                              {lead.assignedTherapist}
-                            </div>
+                            <div className="assignment-value therapist">{lead.assignedTherapist}</div>
                           </div>
                         )}
 
@@ -276,19 +365,36 @@ const PipelineContent = () => {
                               <line x1="8" y1="2" x2="8" y2="6" />
                               <line x1="3" y1="10" x2="21" y2="10" />
                             </svg>
-                            {new Date(lead.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            {formatDate(lead.date)}
                           </div>
                           <div className="lead-aging">
                             <svg className="footer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                               <circle cx="12" cy="12" r="10" />
                               <polyline points="12 6 12 12 16 14" />
                             </svg>
-                            {aging}
+                            {calculateAging(lead.date)}
                           </div>
                         </div>
+
+                        {/* Send Booking Link — shown from 'contacted' stage onwards */}
+                        {stage.id !== 'lead-inquire' && (
+                          <button
+                            className="send-booking-btn"
+                            onClick={e => {
+                              e.stopPropagation()
+                              alert(`Booking link will be sent to ${lead.phone || lead.email}`)
+                            }}
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" />
+                              <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" />
+                            </svg>
+                            Send Booking Link
+                          </button>
+                        )}
                       </div>
 
-                      {!canDrag && (
+                      {!canAct && (
                         <div className="view-only-badge">View Only</div>
                       )}
                     </div>
@@ -299,6 +405,16 @@ const PipelineContent = () => {
           </div>
         ))}
       </div>
+
+      {/* Stage Remark Lightbox */}
+      <StageRemarkModal
+        isOpen={pendingDrop !== null}
+        fromStage={pendingDrop?.fromStageId ?? ''}
+        toStage={pendingDrop?.toStageId ?? ''}
+        leadName={pendingDrop?.lead.name ?? ''}
+        onConfirm={handleRemarkConfirm}
+        onCancel={handleRemarkCancel}
+      />
     </div>
   )
 }

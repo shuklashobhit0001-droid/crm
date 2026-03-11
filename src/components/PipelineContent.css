@@ -331,3 +331,27 @@
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
+
+/* Send Booking Link Button */
+.send-booking-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: #f0fdf4;
+  color: #166534;
+  border: 1.5px solid #bbf7d0;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  justify-content: center;
+}
+.send-booking-btn:hover {
+  background: #21615d;
+  color: white;
+  border-color: #21615d;
+}

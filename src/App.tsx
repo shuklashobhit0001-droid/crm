@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import Dashboard from './components/Dashboard'
 import MobileWarning from './components/MobileWarning'
+import Login from './components/Login'
 
 function App() {
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 1024)
   const [currentPage, setCurrentPage] = useState('analytics')
+  const [currentUser, setCurrentUser] = useState<any>(null)
 
   useState(() => {
     const handleResize = () => {
@@ -19,7 +21,13 @@ function App() {
     return <MobileWarning />
   }
 
-  return <Dashboard currentPage={currentPage} setCurrentPage={setCurrentPage} />
+  if (!currentUser) {
+    return <Login onLogin={(user) => {
+      setCurrentUser(user)
+    }} />
+  }
+
+  return <Dashboard currentPage={currentPage} setCurrentPage={setCurrentPage} currentUser={currentUser} />
 }
 
 export default App
