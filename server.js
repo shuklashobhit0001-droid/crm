@@ -314,7 +314,7 @@ app.post('/api/login', async (req, res) => {
 // Dashboard Analytics Routes
 app.get('/api/analytics', async (req, res) => {
     try {
-        const totalLeadsRes = await pool.query('SELECT COUNT(*) FROM leads');
+        const totalLeadsRes = await pool.query('SELECT COUNT(*) as count FROM leads');
         const sourcesRes = await pool.query('SELECT source as name, COUNT(*) as value FROM leads GROUP BY source');
         const funnelRes = await pool.query(`
       SELECT pipeline_stage as label, COUNT(*) as value 
@@ -329,7 +329,7 @@ app.get('/api/analytics', async (req, res) => {
         });
     } catch (err) {
         console.error('Error fetching analytics:', err);
-        res.status(500).json({ error: 'Internal server error' });
+        res.status(500).json({ error: 'Failed to fetch analytics', details: err.message });
     }
 });
 
