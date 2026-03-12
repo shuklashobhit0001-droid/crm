@@ -1,0 +1,234 @@
+[
+  {
+    "column_name": "invitee_id",
+    "data_type": "text"
+  },
+  {
+    "column_name": "invitee_name",
+    "data_type": "text"
+  },
+  {
+    "column_name": "invitee_phone",
+    "data_type": "text"
+  },
+  {
+    "column_name": "invitee_email",
+    "data_type": "text"
+  },
+  {
+    "column_name": "invitee_question",
+    "data_type": "text"
+  },
+  {
+    "column_name": "invitee_token",
+    "data_type": "text"
+  },
+  {
+    "column_name": "invitee_country",
+    "data_type": "text"
+  },
+  {
+    "column_name": "invitee_city",
+    "data_type": "text"
+  },
+  {
+    "column_name": "invitee_timezone",
+    "data_type": "text"
+  },
+  {
+    "column_name": "invitee_created_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "invitee_cancelled_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "invitee_cancelled_reason",
+    "data_type": "text"
+  },
+  {
+    "column_name": "invitee_status",
+    "data_type": "text"
+  },
+  {
+    "column_name": "invitee_payment_reference_id",
+    "data_type": "text"
+  },
+  {
+    "column_name": "invitee_payment_gateway",
+    "data_type": "text"
+  },
+  {
+    "column_name": "invitee_payment_name",
+    "data_type": "text"
+  },
+  {
+    "column_name": "invitee_payment_currency",
+    "data_type": "text"
+  },
+  {
+    "column_name": "invitee_payment_amount",
+    "data_type": "numeric"
+  },
+  {
+    "column_name": "booking_user_id",
+    "data_type": "integer"
+  },
+  {
+    "column_name": "booking_updated_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "booking_subject",
+    "data_type": "text"
+  },
+  {
+    "column_name": "booking_status",
+    "data_type": "text"
+  },
+  {
+    "column_name": "booking_resource_id",
+    "data_type": "text"
+  },
+  {
+    "column_name": "booking_resource_type",
+    "data_type": "text"
+  },
+  {
+    "column_name": "booking_resource_name",
+    "data_type": "text"
+  },
+  {
+    "column_name": "booking_checkin_url",
+    "data_type": "text"
+  },
+  {
+    "column_name": "booking_mode",
+    "data_type": "text"
+  },
+  {
+    "column_name": "booking_joining_link",
+    "data_type": "text"
+  },
+  {
+    "column_name": "booking_invitee_time",
+    "data_type": "text"
+  },
+  {
+    "column_name": "booking_host_user_id",
+    "data_type": "integer"
+  },
+  {
+    "column_name": "booking_host_name",
+    "data_type": "text"
+  },
+  {
+    "column_name": "booking_host_phone",
+    "data_type": "text"
+  },
+  {
+    "column_name": "booking_host_email",
+    "data_type": "text"
+  },
+  {
+    "column_name": "booking_start_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "booking_end_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "booking_duration",
+    "data_type": "integer"
+  },
+  {
+    "column_name": "booking_cancelled_by",
+    "data_type": "text"
+  },
+  {
+    "column_name": "booking_cancel_reason",
+    "data_type": "text"
+  },
+  {
+    "column_name": "booking_id",
+    "data_type": "text"
+  },
+  {
+    "column_name": "booking_account_id",
+    "data_type": "text"
+  },
+  {
+    "column_name": "refund_amount",
+    "data_type": "numeric"
+  },
+  {
+    "column_name": "refund_status",
+    "data_type": "text"
+  },
+  {
+    "column_name": "refund_failed_time",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "column_name": "rescheduled_at",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "column_name": "rescheduled_start_at",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "column_name": "rescheduled_end_at",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "column_name": "recheduled_from",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "column_name": "emergency_contact_name",
+    "data_type": "text"
+  },
+  {
+    "column_name": "emergency_contact_relation",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "emergency_contact_number",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "therapist_id",
+    "data_type": "text"
+  },
+  {
+    "column_name": "refund_id",
+    "data_type": "text"
+  },
+  {
+    "column_name": "invitee_age",
+    "data_type": "integer"
+  },
+  {
+    "column_name": "invitee_gender",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "invitee_occupation",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "invitee_marital_status",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "clinical_profile",
+    "data_type": "text"
+  },
+  {
+    "column_name": "source",
+    "data_type": "text"
+  }
+]

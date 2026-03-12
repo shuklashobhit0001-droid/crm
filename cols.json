@@ -1,0 +1,182 @@
+[
+  {
+    "column_name": "id",
+    "data_type": "uuid"
+  },
+  {
+    "column_name": "name",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "phone",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "email",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "source",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "sales_agent_id",
+    "data_type": "integer"
+  },
+  {
+    "column_name": "therapist_id",
+    "data_type": "integer"
+  },
+  {
+    "column_name": "status",
+    "data_type": "USER-DEFINED"
+  },
+  {
+    "column_name": "pipeline_stage",
+    "data_type": "USER-DEFINED"
+  },
+  {
+    "column_name": "pretherapy_done",
+    "data_type": "boolean"
+  },
+  {
+    "column_name": "follow_up_1_notes",
+    "data_type": "text"
+  },
+  {
+    "column_name": "follow_up_1_date",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "column_name": "follow_up_2_notes",
+    "data_type": "text"
+  },
+  {
+    "column_name": "follow_up_2_date",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "column_name": "follow_up_3_notes",
+    "data_type": "text"
+  },
+  {
+    "column_name": "follow_up_3_date",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "column_name": "general_remarks",
+    "data_type": "text"
+  },
+  {
+    "column_name": "follow_up_status",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "created_at",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "column_name": "updated_at",
+    "data_type": "timestamp with time zone"
+  },
+  {
+    "column_name": "age",
+    "data_type": "integer"
+  },
+  {
+    "column_name": "city",
+    "data_type": "text"
+  },
+  {
+    "column_name": "created_by",
+    "data_type": "character varying"
+  },
+  {
+    "column_name": "remark_lead_inquire",
+    "data_type": "text"
+  },
+  {
+    "column_name": "remark_contacted",
+    "data_type": "text"
+  },
+  {
+    "column_name": "remark_followup_1",
+    "data_type": "text"
+  },
+  {
+    "column_name": "remark_followup_2",
+    "data_type": "text"
+  },
+  {
+    "column_name": "remark_followup_3",
+    "data_type": "text"
+  },
+  {
+    "column_name": "remark_pretherapy_call",
+    "data_type": "text"
+  },
+  {
+    "column_name": "remark_booked_first_session",
+    "data_type": "text"
+  },
+  {
+    "column_name": "remark_dropouts",
+    "data_type": "text"
+  },
+  {
+    "column_name": "remark_leaks",
+    "data_type": "text"
+  },
+  {
+    "column_name": "stage_lead_inquire_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "stage_contacted_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "stage_followup_1_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "stage_followup_2_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "stage_followup_3_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "stage_pretherapy_call_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "stage_booked_first_session_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "stage_dropouts_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "stage_leaks_at",
+    "data_type": "timestamp without time zone"
+  },
+  {
+    "column_name": "pre_therapy_notes",
+    "data_type": "text"
+  },
+  {
+    "column_name": "emergency_contact_name",
+    "data_type": "text"
+  },
+  {
+    "column_name": "emergency_contact_phone",
+    "data_type": "text"
+  },
+  {
+    "column_name": "emergency_contact_relation",
+    "data_type": "text"
+  }
+]
