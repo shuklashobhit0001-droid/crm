@@ -37,6 +37,12 @@ interface Lead {
     emergency_contact_name?: string
     emergency_contact_phone?: string
     emergency_contact_relation?: string
+    therapy?: string
+    remark_lead_manager?: string
+    client_remark?: string
+    age?: number
+    city?: string
+    preferred_mode_of_session?: string
 }
 
 interface LeadProfileProps {
@@ -57,28 +63,33 @@ const STAGES = [
 ]
 
 const SOURCE_OPTIONS = [
-    'Instagram',
-    'Facebook',
-    'WhatsApp',
-    'Website',
-    'Referral',
-    'Walk-in',
     'Chatbot',
+    'Website',
+    'Direct',
     'Social Media',
-    'Google Ads',
     'Other',
+]
+
+const THERAPY_OPTIONS = [
+    'Individual Therapy',
+    'Couples Therapy',
+    'Adolescents Therapy',
 ]
 
 const StageRemarkCard = ({ stage, lead, isGeneral = false }: { stage?: any, lead: Lead, isGeneral?: boolean }) => {
     const [isExpanded, setIsExpanded] = useState(false)
+    const [isEditingRemark, setIsEditingRemark] = useState(false)
+    const [editRemarkText, setEditRemarkText] = useState('')
+    const [isSaving, setIsSaving] = useState(false)
+
     const remarkContent = (isGeneral ? lead.general_remarks : lead[stage.remarkKey as keyof Lead]) as string
 
-    if (!remarkContent) return null
+    if (!remarkContent && !isEditingRemark) return null
 
-    const isLengthy = remarkContent.length > 80
+    const isLengthy = remarkContent && remarkContent.length > 80
     const displayText = !isExpanded && isLengthy ? remarkContent.substring(0, 80) + '...' : remarkContent
 
-    const timestamp = isGeneral ? null : lead[stage.timestampKey as keyof Lead]
+    const timestamp = isGeneral ? null : (stage ? lead[stage.timestampKey as keyof Lead] : null)
 
     const formattedDate = timestamp
         ? new Date(timestamp as string).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase() + ' IST'
@@ -88,34 +99,87 @@ const StageRemarkCard = ({ stage, lead, isGeneral = false }: { stage?: any, lead
         ? new Date(timestamp as string).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
         : ''
 
-    const label = isGeneral ? 'GENERAL REMARK' : stage.label.toUpperCase()
+    const label = isGeneral ? 'GENERAL REMARK' : (stage ? stage.label.toUpperCase() : '')
+
+    const handleEditClick = (e: React.MouseEvent) => {
+        e.stopPropagation()
+        setEditRemarkText(remarkContent || '')
+        setIsEditingRemark(true)
+        setIsExpanded(true)
+    }
+
+    const handleSaveRemark = async (e: React.MouseEvent) => {
+        e.stopPropagation()
+        setIsSaving(true)
+        try {
+            const fieldToUpdate = isGeneral ? 'general_remarks' : stage.remarkKey
+            const res = await fetch(`/api/leads/${lead.id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ [fieldToUpdate]: editRemarkText })
+            })
+            if (res.ok) {
+                if (isGeneral) lead.general_remarks = editRemarkText
+                else (lead as any)[stage.remarkKey] = editRemarkText
+                setIsEditingRemark(false)
+            }
+        } catch (error) {
+            console.error('Failed to save remark:', error)
+        } finally {
+            setIsSaving(false)
+        }
+    }
 
     return (
         <div className={`lp-remark-card-new ${isExpanded ? 'expanded' : ''}`}>
-            <div className="lp-remark-card-header-new" onClick={() => isLengthy && setIsExpanded(!isExpanded)} style={{ cursor: isLengthy ? 'pointer' : 'default' }}>
+            <div className="lp-remark-card-header-new" onClick={() => !isEditingRemark && isLengthy && setIsExpanded(!isExpanded)} style={{ cursor: (!isEditingRemark && isLengthy) ? 'pointer' : 'default' }}>
                 <div className="lp-remark-card-title-row-new">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                         <div className="lp-remark-badge-new">{label}</div>
                         {titleDate && <div className="lp-remark-title-date-new">{titleDate}</div>}
                     </div>
-                    {isLengthy && (
-                        <div className="lp-remark-expand-icon-new">
-                            {isExpanded ? (
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 15 12 9 18 15"></polyline></svg>
-                            ) : (
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                            )}
-                        </div>
-                    )}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        {!isEditingRemark && (
+                            <button className="lp-remark-edit-icon" onClick={handleEditClick} title="Edit Remark" style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                            </button>
+                        )}
+                        {!isEditingRemark && isLengthy && (
+                            <div className="lp-remark-expand-icon-new">
+                                {isExpanded ? (
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 15 12 9 18 15"></polyline></svg>
+                                ) : (
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                                )}
+                            </div>
+                        )}
+                    </div>
                 </div>
                 {formattedDate && <div className="lp-remark-time-full-new">{formattedDate}</div>}
             </div>
 
-            {isExpanded && <div className="lp-remark-divider-new"></div>}
+            {(isExpanded || isEditingRemark) && <div className="lp-remark-divider-new"></div>}
 
-            <div className="lp-remark-card-body-new" style={{ marginTop: isExpanded ? '0.75rem' : '1rem' }}>
+            <div className="lp-remark-card-body-new" style={{ marginTop: (isExpanded || isEditingRemark) ? '0.75rem' : '1rem' }}>
                 <div className="lp-remark-content-title-new">Remarks:</div>
-                <div className="lp-remark-text-content-new">{displayText}</div>
+                {isEditingRemark ? (
+                    <div style={{ marginTop: '0.5rem' }}>
+                        <textarea
+                            className="lp-edit-textarea"
+                            rows={3}
+                            value={editRemarkText}
+                            onChange={(e) => setEditRemarkText(e.target.value)}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+                        />
+                        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem', justifyContent: 'flex-end' }}>
+                            <button onClick={(e) => { e.stopPropagation(); setIsEditingRemark(false); }} disabled={isSaving} className="lp-remark-btn cancel">Cancel</button>
+                            <button onClick={handleSaveRemark} disabled={isSaving} className="lp-remark-btn save">{isSaving ? 'Saving...' : 'Save'}</button>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="lp-remark-text-content-new">{displayText}</div>
+                )}
             </div>
         </div>
     )
@@ -164,10 +228,14 @@ const LeadProfile = ({ leadId, onBack }: LeadProfileProps) => {
                 source: lead.source,
                 sales_agent_id: lead.sales_agent_id,
                 therapist_id: lead.therapist_id,
-                pre_therapy_notes: lead.pre_therapy_notes || '',
                 emergency_contact_name: lead.emergency_contact_name || '',
                 emergency_contact_phone: lead.emergency_contact_phone || '',
-                emergency_contact_relation: lead.emergency_contact_relation || ''
+                emergency_contact_relation: lead.emergency_contact_relation || '',
+                therapy: lead.therapy || '',
+                remark_lead_manager: lead.remark_lead_manager || '',
+                age: lead.age || undefined,
+                city: lead.city || '',
+                preferred_mode_of_session: lead.preferred_mode_of_session || ''
             })
         }
         setIsEditing(!isEditing)
@@ -181,10 +249,14 @@ const LeadProfile = ({ leadId, onBack }: LeadProfileProps) => {
         if (editForm.source !== (lead.source || '')) changes.source = editForm.source
         if (editForm.sales_agent_id !== lead.sales_agent_id) changes.sales_agent_id = editForm.sales_agent_id
         if (editForm.therapist_id !== lead.therapist_id) changes.therapist_id = editForm.therapist_id
-        if (editForm.pre_therapy_notes !== (lead.pre_therapy_notes || '')) changes.pre_therapy_notes = editForm.pre_therapy_notes
         if (editForm.emergency_contact_name !== (lead.emergency_contact_name || '')) changes.emergency_contact_name = editForm.emergency_contact_name
         if (editForm.emergency_contact_phone !== (lead.emergency_contact_phone || '')) changes.emergency_contact_phone = editForm.emergency_contact_phone
         if (editForm.emergency_contact_relation !== (lead.emergency_contact_relation || '')) changes.emergency_contact_relation = editForm.emergency_contact_relation
+        if (editForm.therapy !== (lead.therapy || '')) changes.therapy = editForm.therapy
+        if (editForm.remark_lead_manager !== (lead.remark_lead_manager || '')) changes.remark_lead_manager = editForm.remark_lead_manager
+        if (editForm.age !== lead.age) changes.age = editForm.age
+        if (editForm.city !== (lead.city || '')) changes.city = editForm.city
+        if (editForm.preferred_mode_of_session !== (lead.preferred_mode_of_session || '')) changes.preferred_mode_of_session = editForm.preferred_mode_of_session
 
         if (Object.keys(changes).length === 0) {
             setIsEditing(false)
@@ -247,6 +319,11 @@ const LeadProfile = ({ leadId, onBack }: LeadProfileProps) => {
                         {STAGES.find(s => s.id === lead.pipeline_stage)?.label || (lead.pipeline_stage ? lead.pipeline_stage.toUpperCase() : 'NEW')}
                     </span>
                     <div className="lp-header-actions">
+                        {!isEditing && (
+                            <button className="lp-edit-btn action" onClick={() => alert("Send booking link flow...")}>
+                                Send Booking Link
+                            </button>
+                        )}
                         {isEditing ? (
                             <>
                                 <button className="lp-edit-btn save" onClick={handleSave}>Save</button>
@@ -319,6 +396,45 @@ const LeadProfile = ({ leadId, onBack }: LeadProfileProps) => {
                                 <span className="lp-detail-value">{lead.therapist_name || 'Unassigned'}</span>
                             )}
                         </div>
+                        <div className="lp-detail-item">
+                            <span className="lp-detail-label">Therapy</span>
+                            {isEditing ? (
+                                <select className="lp-edit-select" value={editForm.therapy || ''} onChange={(e) => setEditForm({ ...editForm, therapy: e.target.value })}>
+                                    <option value="">-- Select Therapy --</option>
+                                    {THERAPY_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                                </select>
+                            ) : (
+                                <span className="lp-detail-value" style={{ textTransform: 'capitalize' }}>{lead.therapy || 'N/A'}</span>
+                            )}
+                        </div>
+                        <div className="lp-detail-item">
+                            <span className="lp-detail-label">Age</span>
+                            {isEditing ? (
+                                <input type="number" className="lp-edit-input" value={editForm.age || ''} onChange={(e) => setEditForm({ ...editForm, age: e.target.value ? parseInt(e.target.value) : undefined })} />
+                            ) : (
+                                <span className="lp-detail-value">{lead.age || 'N/A'}</span>
+                            )}
+                        </div>
+                        <div className="lp-detail-item">
+                            <span className="lp-detail-label">City</span>
+                            {isEditing ? (
+                                <input type="text" className="lp-edit-input" value={editForm.city || ''} onChange={(e) => setEditForm({ ...editForm, city: e.target.value })} />
+                            ) : (
+                                <span className="lp-detail-value">{lead.city || 'N/A'}</span>
+                            )}
+                        </div>
+                        <div className="lp-detail-item">
+                            <span className="lp-detail-label">Preferred Mode</span>
+                            {isEditing ? (
+                                <select className="lp-edit-select" value={editForm.preferred_mode_of_session || ''} onChange={(e) => setEditForm({ ...editForm, preferred_mode_of_session: e.target.value })}>
+                                    <option value="">-- Select Mode --</option>
+                                    <option value="Online">Online</option>
+                                    <option value="In-person">In-person</option>
+                                </select>
+                            ) : (
+                                <span className="lp-detail-value">{lead.preferred_mode_of_session || 'N/A'}</span>
+                            )}
+                        </div>
                     </div>
                 </div>
 
@@ -351,26 +467,33 @@ const LeadProfile = ({ leadId, onBack }: LeadProfileProps) => {
 
                 <div className="lp-section">
                     <h3 className="lp-section-title">Pre-therapy Notes:</h3>
-                    {isEditing ? (
-                        <textarea
-                            className="lp-edit-textarea"
-                            rows={4}
-                            value={editForm.pre_therapy_notes || ''}
-                            onChange={(e) => setEditForm({ ...editForm, pre_therapy_notes: e.target.value })}
-                            placeholder="Enter pre-therapy notes..."
-                        />
-                    ) : (
-                        <div className={`lp-card-box ${!lead.pre_therapy_notes ? 'lp-empty-text' : ''}`}>
-                            {lead.pre_therapy_notes || 'Pre-therapy notes will appear after consultation form is filled'}
-                        </div>
-                    )}
+                    <div className={`lp-card-box ${!lead.pre_therapy_notes ? 'lp-empty-text' : ''}`}>
+                        {lead.pre_therapy_notes || 'Pre-therapy notes will appear after consultation form is filled'}
+                    </div>
                 </div>
 
                 <div className="lp-section">
                     <h3 className="lp-section-title">Client's Remarks:</h3>
-                    <div className="lp-card-box lp-empty-text">
-                        No remarks available
+                    <div className={`lp-card-box ${!lead.client_remark ? 'lp-empty-text' : ''}`}>
+                        {lead.client_remark || 'No remarks available'}
                     </div>
+                </div>
+
+                <div className="lp-section">
+                    <h3 className="lp-section-title">Lead Manager Remarks:</h3>
+                    {isEditing ? (
+                        <textarea
+                            className="lp-edit-textarea"
+                            rows={4}
+                            value={editForm.remark_lead_manager || ''}
+                            onChange={(e) => setEditForm({ ...editForm, remark_lead_manager: e.target.value })}
+                            placeholder="Enter Lead Manager remarks..."
+                        />
+                    ) : (
+                        <div className={`lp-card-box ${!lead.remark_lead_manager ? 'lp-empty-text' : ''}`}>
+                            {lead.remark_lead_manager || 'No lead manager remarks available'}
+                        </div>
+                    )}
                 </div>
             </div>
 

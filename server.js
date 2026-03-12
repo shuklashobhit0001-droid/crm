@@ -58,7 +58,34 @@ app.get('/api/leads/:id', async (req, res) => {
         if (result.rows.length === 0) {
             return res.status(404).json({ error: 'Lead not found' });
         }
-        res.json(result.rows[0]);
+
+        const lead = result.rows[0];
+
+        // Fetch client remarks from bookings table (invitee_question) using lead phone
+        try {
+            if (lead.phone) {
+                const phoneDigits = lead.phone.replace(/\D/g, '');
+                let bookingQuery = `SELECT invitee_question FROM bookings WHERE booking_id = '47361' AND invitee_phone = $1 AND invitee_question IS NOT NULL AND btrim(invitee_question) != '' LIMIT 1`;
+                let queryParams = [lead.phone];
+
+                // If phone is valid length, match trailing 10 digits for robust matching across country code formats
+                if (phoneDigits.length >= 10) {
+                    const tenDigits = phoneDigits.slice(-10);
+                    bookingQuery = `SELECT invitee_question FROM bookings WHERE booking_id = '47361' AND invitee_phone LIKE $1 AND invitee_question IS NOT NULL AND btrim(invitee_question) != '' LIMIT 1`;
+                    queryParams = [`%${tenDigits}%`];
+                }
+
+                const bookingResult = await pool.query(bookingQuery, queryParams);
+                if (bookingResult.rows.length > 0) {
+                    lead.client_remark = bookingResult.rows[0].invitee_question;
+                }
+            }
+        } catch (bookingErr) {
+            console.error('Error fetching booking notes:', bookingErr);
+            // Proceed without failing the lead fetch
+        }
+
+        res.json(lead);
     } catch (err) {
         console.error('Error fetching lead:', err);
         res.status(500).json({ error: 'Internal server error' });
@@ -135,10 +162,25 @@ app.patch('/api/leads/:id', async (req, res) => {
             source: 'source',
             sales_agent_id: 'sales_agent_id',
             therapist_id: 'therapist_id',
+            age: 'age',
+            city: 'city',
+            preferred_mode_of_session: 'preferred_mode_of_session',
             pre_therapy_notes: 'pre_therapy_notes',
             emergency_contact_name: 'emergency_contact_name',
             emergency_contact_phone: 'emergency_contact_phone',
             emergency_contact_relation: 'emergency_contact_relation',
+            therapy: 'therapy',
+            remark_lead_manager: 'remark_lead_manager',
+            remark_lead_inquire: 'remark_lead_inquire',
+            remark_contacted: 'remark_contacted',
+            remark_followup_1: 'remark_followup_1',
+            remark_followup_2: 'remark_followup_2',
+            remark_followup_3: 'remark_followup_3',
+            remark_pretherapy_call: 'remark_pretherapy_call',
+            remark_booked_first_session: 'remark_booked_first_session',
+            remark_dropouts: 'remark_dropouts',
+            remark_leaks: 'remark_leaks',
+            general_remarks: 'general_remarks',
         };
 
         const setClauses = [];
@@ -191,7 +233,7 @@ app.post('/api/leads', async (req, res) => {
       ) RETURNING *;
     `;
 
-        // Ensure age is integer or null
+        // Ensure age is integer or null; add therapy if passed later
         const ageVal = age ? parseInt(age) : null;
 
         const values = [name, phone, email || null, city || null, ageVal, source, sales_agent_id, general_remarks || null];
